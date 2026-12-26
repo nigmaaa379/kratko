@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const freeModel = "z-ai/glm-5.3:free";
+export const freeModel = "google/gemma-4-26b-a4b-it:free";
 const field = z.string().trim().min(1);
 const result = z.object({
   summary: field.max(3000),
@@ -63,7 +63,6 @@ async function requestNotes(
         max_tokens: 3500,
         ...(model.endsWith(":free")
           ? {
-              reasoning: { enabled: false },
               provider: { max_price: { prompt: 0, completion: 0 } },
             }
           : {}),
