@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const freeModel = "z-ai/glm-5.3:free";
+export const freeModel = "recursive/flint-v1.1:free";
 const field = z.string().trim().min(1);
 const result = z.object({
   summary: field.max(3000),
@@ -22,20 +22,32 @@ const prompt = `Ты секретарь встречи. Сообщение по�
 owner и deadline — дословные фрагменты исходника только при явной привязке к данному поручению. Иначе null. Не назначай говорящего ответственным по умолчанию. Не переноси общую дату события на отдельные задачи. Например: "Релиз в пятницу. Ира проверит сайт" — у Иры deadline null. Когда поручений нет, tasks: [].`;
 
 export async function analyze(text: string, key: string, model = freeModel) {
-  const signal = AbortSignal.timeout(55000);
-  try {
-    return await requestNotes(text, key, model, signal);
-  } catch (error) {
-    if (
-      model !== freeModel ||
-      signal.aborted ||
-      (error instanceof Error &&
-        ["401", "402", "403"].includes(error.message))
-    ) {
-      throw error;
+  if (model !== freeModel)
+    return requestNotes(text, key, model, AbortSignal.timeout(55000));
+  let lastError: unknown;
+  for (const candidate of [
+    freeModel,
+    "nvidia/nemotron-3.5-lightning:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "particle-ai/particle-1:free",
+  ]) {
+    try {
+      return await requestNotes(
+        text,
+        key,
+        candidate,
+        AbortSignal.timeout(12500),
+      );
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        ["401", "402", "403"].includes(error.message)
+      )
+        throw error;
+      lastError = error;
     }
-    return requestNotes(text, key, "openrouter/free", signal);
   }
+  throw lastError;
 }
 
 async function requestNotes(
@@ -61,13 +73,11 @@ async function requestNotes(
         ],
         temperature: 0.1,
         max_tokens: 3500,
-        ...(model === freeModel ? { reasoning: { effort: "low" } } : {}),
         ...(model.endsWith(":free") || model === "openrouter/free"
           ? {
               provider: { max_price: { prompt: 0, completion: 0 } },
             }
           : {}),
-        response_format: { type: "json_object" },
       }),
     },
   );
