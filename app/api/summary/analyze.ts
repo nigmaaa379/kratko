@@ -22,11 +22,33 @@ const prompt = `Ты секретарь встречи. Сообщение по�
 owner и deadline — дословные фрагменты исходника только при явной привязке к данному поручению. Иначе null. Не назначай говорящего ответственным по умолчанию. Не переноси общую дату события на отдельные задачи. Например: "Релиз в пятницу. Ира проверит сайт" — у Иры deadline null. Когда поручений нет, tasks: [].`;
 
 export async function analyze(text: string, key: string, model = freeModel) {
+  const signal = AbortSignal.timeout(55000);
+  try {
+    return await requestNotes(text, key, model, signal);
+  } catch (error) {
+    if (
+      model !== freeModel ||
+      signal.aborted ||
+      (error instanceof Error &&
+        ["401", "402", "403"].includes(error.message))
+    ) {
+      throw error;
+    }
+    return requestNotes(text, key, "google/gemma-4-31b-it:free", signal);
+  }
+}
+
+async function requestNotes(
+  text: string,
+  key: string,
+  model: string,
+  signal: AbortSignal,
+) {
   const response = await fetch(
     "https://openrouter.ai/api/v1/chat/completions",
     {
       method: "POST",
-      signal: AbortSignal.timeout(55000),
+      signal,
       headers: {
         Authorization: "Bearer " + key,
         "Content-Type": "application/json",
@@ -39,7 +61,7 @@ export async function analyze(text: string, key: string, model = freeModel) {
         ],
         temperature: 0.1,
         max_tokens: 3500,
-        ...(model === freeModel
+        ...(model.endsWith(":free")
           ? {
               reasoning: { enabled: false },
               provider: { max_price: { prompt: 0, completion: 0 } },
@@ -53,7 +75,8 @@ export async function analyze(text: string, key: string, model = freeModel) {
   const raw = (
     (await response.json()) as { choices?: { message: { content: string } }[] }
   ).choices?.[0]?.message.content;
-  const notes = result.parse(JSON.parse(raw ?? ""));
+  const json = raw?.trim().replace(/^```(?:json)?\s*|\s*```$/gi, "");
+  const notes = result.parse(JSON.parse(json ?? ""));
   const quoted = (value: string | null) =>
     value && text.toLowerCase().includes(value.toLowerCase()) ? value : null;
   return {
