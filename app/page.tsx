@@ -3,10 +3,6 @@ import { useState, useRef } from "react";
 import {
   Settings2,
   CircleHelp,
-  FileText,
-  ClipboardList,
-  ListChecks,
-  AlignLeft,
   LockKeyhole,
   ArrowRight,
   Paperclip,
@@ -135,29 +131,20 @@ export default function Home() {
       </header>
       <main>
         <div className="heading">
-          <h1>Итоги встречи</h1>
-          <div className="wave" aria-hidden="true">
-            {[
-              5, 10, 20, 13, 28, 40, 22, 14, 30, 58, 79, 51, 33, 19, 10, 16, 25,
-              48, 36, 19, 34, 63, 45, 21, 14, 9, 16, 24, 12, 6, 4,
-            ].map((height, i) => (
-              <i key={i} style={{ height }} />
-            ))}
-          </div>
+          <h1>
+            Итоги <em>встречи</em>
+          </h1>
           {!notes && (
             <p className="intro">
-              Вставьте расшифровку и получите краткое резюме и список задач.
+              Вставьте расшифровку, чтобы получить резюме и список задач.
             </p>
           )}
           {notes && demo && <p className="intro">Пример результата</p>}
         </div>
         {!notes ? (
-          <div className="editor">
+          <div className="editor" aria-busy={busy}>
             <div className="row top">
-              <h2>
-                <FileText />
-                Текст встречи
-              </h2>
+              <h2>Текст встречи</h2>
               <label>
                 <Paperclip />
                 Загрузить TXT
@@ -191,7 +178,6 @@ export default function Home() {
                 </button>
               ) : (
                 <button className="sample" onClick={() => edit(example)}>
-                  <ClipboardList />
                   Вставить пример
                 </button>
               )}
@@ -209,7 +195,7 @@ export default function Home() {
                   run();
                 }
               }}
-              placeholder="Вставьте сюда текст разговора или заметки со встречи…"
+              placeholder="Вставьте текст разговора или заметки…"
             />
             <div className="row tools">
               <small className={text.length > limit ? "red" : ""}>
@@ -241,19 +227,19 @@ export default function Home() {
           </div>
         ) : (
           <article className="card">
-            <h2>
-              <AlignLeft />
-              Резюме встречи
-            </h2>
+            <h2>Резюме встречи</h2>
             <p>{notes.summary}</p>
             <h2>
-              <ListChecks />
               Задачи{" "}
               {notes.tasks.length > 0 && <small>{notes.tasks.length}</small>}
             </h2>
             {notes.tasks.length ? (
               notes.tasks.map((t, i) => (
-                <div className="task" key={i}>
+                <div
+                  className="task"
+                  key={i}
+                  style={{ animationDelay: Math.min(i, 5) * 65 + 140 + "ms" }}
+                >
                   <small>{i + 1}.</small>
                   <b>{t.title}</b>
                   {t.owner && (
