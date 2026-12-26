@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const freeModel = "z-ai/glm-5.3:free";
+export const freeModel = "recursive/flint-v1.1:free";
 const field = z.string().trim().min(1);
 const result = z.object({
   summary: field.max(3000),
@@ -27,7 +27,6 @@ export async function analyze(text: string, key: string, model = freeModel) {
   let lastError: unknown;
   for (const candidate of [
     freeModel,
-    "recursive/flint-v1.1:free",
     "nvidia/nemotron-3.5-lightning:free",
     "nvidia/nemotron-3.5-super-vl:free",
     "particle-ai/particle-1:free",
@@ -37,7 +36,7 @@ export async function analyze(text: string, key: string, model = freeModel) {
         text,
         key,
         candidate,
-        AbortSignal.timeout(candidate === freeModel ? 18000 : 8500),
+        AbortSignal.timeout(12500),
       );
     } catch (error) {
       if (
@@ -74,7 +73,6 @@ async function requestNotes(
         ],
         temperature: 0.1,
         max_tokens: 3500,
-        ...(model === freeModel ? { reasoning: { effort: "low" } } : {}),
         ...(model.endsWith(":free") || model === "openrouter/free"
           ? {
               provider: { max_price: { prompt: 0, completion: 0 } },

@@ -2,6 +2,12 @@
 import { useState, useRef } from "react";
 import {
   Settings2,
+  CircleHelp,
+  FileText,
+  ClipboardList,
+  ListChecks,
+  AlignLeft,
+  LockKeyhole,
   ArrowRight,
   Paperclip,
   X,
@@ -21,6 +27,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(false);
+  const [needsKey, setNeedsKey] = useState(false);
   const [key, setKey] = useState("");
   const [help, setHelp] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -63,7 +70,11 @@ export default function Home() {
         body: JSON.stringify({ text, key }),
         signal: AbortSignal.timeout(65000),
       });
-      const data = (await res.json()) as Notes & { error?: string };
+      const data = (await res.json()) as Notes & {
+        error?: string;
+        needsKey?: boolean;
+      };
+      setNeedsKey(Boolean(data.needsKey));
       if (!res.ok) {
         setError(data.error || "Сервис временно недоступен.");
         setRetry(true);
@@ -108,7 +119,10 @@ export default function Home() {
             <img src="/favicon.svg" width="29" height="29" alt="" />
             Кратко
           </div>
-          <button onClick={() => open(true)}>Помощь</button>
+          <button onClick={() => open(true)}>
+            <CircleHelp />
+            Помощь
+          </button>
           <span className="divider" />
           <button
             aria-label="Настройки"
@@ -120,17 +134,30 @@ export default function Home() {
         </div>
       </header>
       <main>
-        <h1>{notes ? "Итоги встречи" : "Текст встречи"}</h1>
-        {!notes && (
-          <p className="intro">
-            Вставьте расшифровку, чтобы получить резюме и список задач.
-          </p>
-        )}
-        {notes && demo && <p className="intro">Пример результата</p>}
+        <div className="heading">
+          <h1>Итоги встречи</h1>
+          <div className="wave" aria-hidden="true">
+            {[
+              5, 10, 20, 13, 28, 40, 22, 14, 30, 58, 79, 51, 33, 19, 10, 16, 25,
+              48, 36, 19, 34, 63, 45, 21, 14, 9, 16, 24, 12, 6, 4,
+            ].map((height, i) => (
+              <i key={i} style={{ height }} />
+            ))}
+          </div>
+          {!notes && (
+            <p className="intro">
+              Вставьте расшифровку и получите краткое резюме и список задач.
+            </p>
+          )}
+          {notes && demo && <p className="intro">Пример результата</p>}
+        </div>
         {!notes ? (
           <div className="editor">
             <div className="row top">
-              {" "}
+              <h2>
+                <FileText />
+                Текст встречи
+              </h2>
               <label>
                 <Paperclip />
                 Загрузить TXT
@@ -164,6 +191,7 @@ export default function Home() {
                 </button>
               ) : (
                 <button className="sample" onClick={() => edit(example)}>
+                  <ClipboardList />
                   Вставить пример
                 </button>
               )}
@@ -181,13 +209,18 @@ export default function Home() {
                   run();
                 }
               }}
-              placeholder="Начните вводить текст…"
+              placeholder="Вставьте сюда текст разговора или заметки со встречи…"
             />
             <div className="row tools">
               <small className={text.length > limit ? "red" : ""}>
                 {text.length.toLocaleString("ru")} / 30 000
               </small>
-              <button className="primary" disabled={busy} onClick={run}>
+              <button
+                className="primary"
+                aria-live="polite"
+                disabled={busy}
+                onClick={run}
+              >
                 {busy ? (
                   <>
                     <LoaderCircle className="spin" />
@@ -208,9 +241,16 @@ export default function Home() {
           </div>
         ) : (
           <article className="card">
-            <h2>Резюме встречи</h2>
+            <h2>
+              <AlignLeft />
+              Резюме встречи
+            </h2>
             <p>{notes.summary}</p>
-            <h2>Задачи</h2>
+            <h2>
+              <ListChecks />
+              Задачи{" "}
+              {notes.tasks.length > 0 && <small>{notes.tasks.length}</small>}
+            </h2>
             {notes.tasks.length ? (
               notes.tasks.map((t, i) => (
                 <div className="task" key={i}>
@@ -260,10 +300,17 @@ export default function Home() {
         )}
         <div id="error" role="alert">
           {error}
-          {retry && error && (
+          {retry && needsKey && error && (
             <button onClick={() => open(false)}>Настройки</button>
           )}
         </div>
+        {!notes && (
+          <div className="hint">
+            <LockKeyhole />
+            Текст встречи не сохраняется на сервере приложения
+            <span>Ctrl / ⌘ + Enter</span>
+          </div>
+        )}
         {!notes && text === example && !busy && (
           <button
             className="preview"
